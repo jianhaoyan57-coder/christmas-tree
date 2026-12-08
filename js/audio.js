@@ -461,7 +461,6 @@
   /* ---------- MusicPlayer ---------- */
   function MusicPlayer(engine) {
     this.engine = engine;
-    /* 曲目列表初始为空：音乐完全由用户上传本地文件或粘贴音频直链提供 */
     this.tracks = [];
     this.index = 0;
     this.backend = null;
@@ -472,6 +471,14 @@
     this.error = null;
     this._timer = 0;
     this._hiddenWasPlaying = false;
+    /* 随站点一起发布的背景音乐：打开即有音乐，分享给好友也能听到同一首。
+     * 音频文件放在 assets/audio/ 下，属于站点资源，不占用首屏加载（开场结束后才请求）。 */
+    this.tracks.push({
+      id: 'asset-music',
+      type: 'asset',
+      name: 'Beautiful Crush',
+      data: { url: 'assets/audio/beautiful-crush.mp3', name: 'Beautiful Crush' }
+    });
   }
 
   MusicPlayer.prototype.on = function (event, fn) {

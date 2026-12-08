@@ -581,7 +581,7 @@
       chip.type = 'button';
       chip.className = 'track-chip' + (index === player.index ? ' active' : '');
       chip.textContent = track.name;
-      chip.title = track.type === 'file' ? '本地文件' : '音频直链';
+      chip.title = track.type === 'file' ? '本地文件' : (track.type === 'asset' ? '站点自带音乐' : '音频直链');
       chip.addEventListener('click', function () {
         player.select(index, true);
       });
@@ -773,10 +773,13 @@
     this.el['share-url'].value = this.shareUrl;
     var photos = app.renderer.photos.count();
     var notes = [];
+    var currentTrack = app.player.current();
     if (check.ok && !qr) notes.push('链接过长，二维码生成失败，请改用复制链接分享。');
     if (photos) notes.push('照片只保存在本机，不会随链接分享；可以生成海报把照片带给好友。');
-    if (!app.player.shareUrl()) {
-      notes.push('当前没有可分享的音乐：好友打开后需要自己上传音乐，或你改用「音频直链」再分享。');
+    if (!currentTrack) {
+      notes.push('当前没有音乐：好友打开后需要自己上传音乐，或你改用「音频直链」再分享。');
+    } else if (currentTrack.type === 'file') {
+      notes.push('当前播放的是本地音乐，好友打开后听不到；想让好友也听到，请改用「音频直链」。');
     }
     U.setText(this.el['share-note'], notes.join(' '));
     U.setText(this.el['share-summary'], check.ok

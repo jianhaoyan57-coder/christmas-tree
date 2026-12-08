@@ -356,7 +356,10 @@
       /* 没有曲目（用户还没上传音乐）时不做任何尝试 */
       if (state.musicMuted || !player.tracks.length) return;
       player.play().then(function (ok) {
-        if (!ok) pendingMusic = true;
+        if (!ok) {
+          pendingMusic = true;
+          U.toast('点击屏幕任意位置即可开始播放音乐', 3600);
+        }
       });
     }
     function unlockAudio() {
