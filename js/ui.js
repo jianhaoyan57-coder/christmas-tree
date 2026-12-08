@@ -207,6 +207,7 @@
     /* 音乐面板 */
     el['btn-music-close'].addEventListener('click', function () { self.togglePanel('music-panel', false); });
     el['btn-music-play'].addEventListener('click', function () {
+      app.musicTouched = true;
       /* 静音状态下点播放：自动取消静音，否则用户会以为没声音 */
       if (app.player.muted) app.player.setMuted(false);
       app.player.toggle();
@@ -214,6 +215,7 @@
     el['btn-music-prev'].addEventListener('click', function () { app.player.prev(); });
     el['btn-music-next'].addEventListener('click', function () { app.player.next(); });
     el['btn-music-mute'].addEventListener('click', function () {
+      app.musicTouched = true;
       app.player.setMuted(!app.player.muted);
       self.saveState();
     });

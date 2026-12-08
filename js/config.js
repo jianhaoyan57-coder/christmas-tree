@@ -37,24 +37,31 @@
     debug: false
   };
 
-  /** 读取地址栏 hash 参数（分享状态） */
+  /**
+   * 读取地址栏里的分享参数。
+   * 同时解析查询串（?a=b）和片段（#a=b）：微信打开链接时可能丢掉 # 之后的内容，
+   * 所以新链接把参数放在查询串里，旧链接（# 形式）依然兼容。
+   */
   XMAS.readParams = function () {
-    var hash = (window.location.hash || '').replace(/^#/, '');
     var out = {};
-    if (!hash) return out;
-    var pairs = hash.split('&');
-    for (var i = 0; i < pairs.length; i++) {
-      var kv = pairs[i];
-      if (!kv) continue;
-      var eq = kv.indexOf('=');
-      var key = eq < 0 ? kv : kv.slice(0, eq);
-      var val = eq < 0 ? '' : kv.slice(eq + 1);
-      try {
-        out[decodeURIComponent(key)] = decodeURIComponent(val.replace(/\+/g, ' '));
-      } catch (e) {
-        out[key] = val;
+    var parse = function (raw) {
+      if (!raw) return;
+      var pairs = raw.split('&');
+      for (var i = 0; i < pairs.length; i++) {
+        var kv = pairs[i];
+        if (!kv) continue;
+        var eq = kv.indexOf('=');
+        var key = eq < 0 ? kv : kv.slice(0, eq);
+        var val = eq < 0 ? '' : kv.slice(eq + 1);
+        try {
+          out[decodeURIComponent(key)] = decodeURIComponent(val.replace(/\+/g, ' '));
+        } catch (e) {
+          out[key] = val;
+        }
       }
-    }
+    };
+    parse((window.location.search || '').replace(/^\?/, ''));
+    parse((window.location.hash || '').replace(/^#/, ''));
     return out;
   };
 
@@ -115,6 +122,7 @@
     if (state.blessing && state.blessing.length) push('b', state.blessing.join('\n'));
     if (state.sender) push('s', state.sender);
     if (state.musicUrl) push('m', state.musicUrl);
-    return base + (parts.length ? '#' + parts.join('&') : '');
+    /* 参数放在查询串里（微信会保留），不再用 # 片段 */
+    return base + (parts.length ? '?' + parts.join('&') : '');
   };
 })(window);

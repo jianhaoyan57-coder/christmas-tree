@@ -288,6 +288,8 @@
     renderer.onFirstFrame = function () {
       app.perf.firstFrame = U.now();
       if (!app.perf.fcp) app.perf.fcp = app.perf.firstFrame;
+      /* 首帧之后就开始缓冲背景音乐（与开场动画并行），这样开场结束时可以立刻出声 */
+      player.preload();
       /* 首屏之后再插入分享缩略图：微信抓取页面时会取第一张大图，
          但不能在首屏阶段多下载 100KB 图片 */
       window.setTimeout(function () {
@@ -352,11 +354,15 @@
 
     /* 音频解锁：浏览器要求用户手势，微信额外走 JSBridge */
     var pendingMusic = false;
+    /* 用户手动点过播放 / 暂停 / 静音后，就不再替他自动决定 */
+    function startMusicIfAllowed() {
+      if (state.musicMuted || app.musicTouched || !player.tracks.length) return Promise.resolve(false);
+      if (player.state === 'playing') return Promise.resolve(true);
+      return player.play();
+    }
     function tryAutoMusic() {
-      /* 没有曲目（用户还没上传音乐）时不做任何尝试 */
-      if (state.musicMuted || !player.tracks.length) return;
-      player.play().then(function (ok) {
-        if (!ok) {
+      startMusicIfAllowed().then(function (ok) {
+        if (!ok && !app.musicTouched && !state.musicMuted) {
           pendingMusic = true;
           U.toast('点击屏幕任意位置即可开始播放音乐', 3600);
         }
@@ -364,10 +370,11 @@
     }
     function unlockAudio() {
       sound.unlock().then(function (ok) {
-        if (ok && pendingMusic) {
-          pendingMusic = false;
-          player.play();
-        }
+        if (!ok) return;
+        /* 微信桥回调或用户第一次手势：立刻尝试播放，不必等开场结束 */
+        startMusicIfAllowed().then(function (started) {
+          if (started) pendingMusic = false;
+        });
       });
     }
     ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (type) {

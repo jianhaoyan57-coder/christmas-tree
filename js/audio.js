@@ -562,6 +562,11 @@
     if (!track) return Promise.resolve(false);
     return this.engine.unlock().then(function (unlocked) {
       if (!unlocked) return false;
+      /* 预加载失败的后端直接丢弃，重新创建 */
+      if (self.backend && self.backend.error === 'LOAD_FAILED') {
+        self.backend.dispose();
+        self.backend = null;
+      }
       if (!self.backend) {
         self.backend = self._createBackend(track);
         return self.backend.load().then(function (loaded) {
@@ -574,6 +579,15 @@
       }
       return self._startBackend();
     });
+  };
+
+  /** 提前创建音频元素并开始缓冲（不播放），与开场动画并行，点播放时不用等下载 */
+  MusicPlayer.prototype.preload = function () {
+    if (this.backend || !this.tracks.length) return;
+    var track = this.current();
+    if (!track) return;
+    this.backend = this._createBackend(track);
+    this.backend.load();
   };
 
   MusicPlayer.prototype._startBackend = function () {
